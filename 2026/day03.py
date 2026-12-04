@@ -1,75 +1,33 @@
 from sys import stdin
+from collections import defaultdict
 
-grid = [line.strip() for line in stdin]
-R, C = len(grid), len(grid[0])
+trees = defaultdict(lambda: ".", {
+    (r, c): "#"
+    for r, line in enumerate(stdin)
+    for c, ch in enumerate(line)
+    if ch == "#"
+})
+R, C = max(r for r, _ in trees) + 1, max(c for _, c in trees) + 1
 
-def check1(r, c):
-    if grid[r][c] != "#":
-        return 0
+part1, part2 = 0, 0
 
-    dist = 1
-    squares = 0
-    while r + dist < R and c + dist < C:
-        candidates = [
-            grid[r + dist][c],
-            grid[r][c + dist],
-            grid[r + dist][c + dist]
-        ]
+def check(r, c):
+    global part1, part2
 
-        if all(candidate == "#" for candidate in candidates):
-            squares += 1
-
-        dist += 1
-
-    return squares
-
-
-def check2(r, c):
-    if grid[r][c] != "#":
-        return 0
-
-    rd = 0
-    cd = 0
-
-    squares = 0
-    for rd in range(0, max(R, C)):
-        for cd in range(1, max(R, C)):
+    for rd in range(0, R):
+        for cd in range(1, C):
             rr, cc = r + rd, c + cd
 
-            if cc < 0 or cc >= C:
-                continue
-            if rr < 0 or rr >= R:
+            if trees[(rr, cc)] != "#":
                 continue
 
-            if grid[rr][cc] != "#":
-                continue
-
-            # found 2 corner, verify rest
-            la = rd
-            lb = cd
-
-            if r+lb>=R or rr+lb >= R:
-                continue
-            if c-la<0 or cc-la < 0:
-                continue
-
-            cand = [
-                grid[r + lb][c - la],
-                grid[rr + lb][cc - la]
-            ]
-
-            if all(candidate == "#" for candidate in cand):
-                squares += 1
-
-    return squares
+            if (trees[(r + cd, c - rd)], trees[(rr + cd, cc - rd)]) == ("#", "#"):
+                part1 += 1 if rd == 0 else 0
+                part2 += 1
 
 
-squares = 0
-rots = 0
-for r in range(0, R):
-    for c in range(0, C):
-        squares += check1(r, c)
-        rots += check2(r, c)
+for tree in list(trees):
+    check(*tree)
 
-print("Part 1:", squares)
-print("Part 2:", rots)
+print("Part 1:", part1)
+print("Part 2:", part2)
