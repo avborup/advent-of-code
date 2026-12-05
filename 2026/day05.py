@@ -13,26 +13,25 @@ for s in next(stdin).split():
 
 
 def apply(btn, display):
-    op, *args = btn
-    match op:
-        case "": return 10*display + args[0]
-        case "*": return display * args[0]
-        case "/": return display // args[0]
-        case "->": return int(str(display).replace(str(args[0]), str(args[1])))
+    match btn[0]:
+        case "": return 10*display + btn[1]
+        case "*": return display * btn[1]
+        case "/": return display // btn[1]
+        case "->": return int(str(display).replace(str(btn[1]), str(btn[2])))
         case "oct": return int(f"{int(display):o}")
         case "bksp": return display // 10
 
 
-def bfs(limit):
+def bfs(limit = float('inf')):
     seen = set()
-    queue = deque([(0, b, 1) for b in buttons])
+    queue = deque([(0, b, 0) for b in buttons])
 
     while queue:
         display, btn, depth = queue.popleft()
 
         seen.add(int(display))
 
-        if depth > limit: continue
+        if depth >= limit: continue
 
         for b in buttons:
             new_display = apply(btn, display)
@@ -43,4 +42,4 @@ def bfs(limit):
     return sum(seen)
 
 print("Part 1:", bfs(3))
-print("Part 2:", bfs(float('inf')))
+print("Part 2:", bfs())
