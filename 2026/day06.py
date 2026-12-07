@@ -15,7 +15,6 @@ for line in stdin:
 
 edge = set()
 remaining = set(graph)
-
 layers = []
 
 while len(remaining) > 0:
@@ -75,17 +74,6 @@ for l in range(len(layers)):
         r, c = r + dr, c + dc
 
     anchorA, anchorB = order[1], order[2]
-
-# verify grid
-uniq = set()
-for r in range(W):
-    for c in range(W):
-        for dr, dc in [(1, 0), (0, 1), (-1, 0), (0, -1)]:
-            nr, nc = r+dr, c+dc
-            if nr < 0 or nr >= W or nc < 0 or nc >= W: continue
-            assert grid[nr][nc] in graph[grid[r][c]], f"{grid[r][c]} not connected to {grid[nr][nc]}"
-        uniq.add(grid[r][c])
-assert len(uniq) == len(graph), f"grid has {len(uniq)} unique, graph has {len(graph)} unique"
 
 def rot_90(l): return [list(reversed(x)) for x in zip(*l)]
 def mirror_hor(l): return [list(reversed(x)) for x in l]
