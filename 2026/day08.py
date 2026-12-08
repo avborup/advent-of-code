@@ -1,24 +1,24 @@
 from sys import stdin
 import sys
-from math import ceil
+from math import ceil, isqrt
 
-nxt = lambda: next(stdin).strip().split()[-1]
-seed, password_start, password_length = nxt(), int(nxt()) - 1, int(nxt())
+inp = lambda: next(stdin).strip().split()[-1]
+seed, password_start, password_length = inp(), int(inp()) - 1, int(inp())
 
-def root(pos):
+def letter_at(pos):
     if pos < len(seed):
         return seed[pos]
 
-    nn = pos - len(seed) + 1
-    n = ceil(((8 * nn + 1) ** 0.5 - 1) / 2)
-    prev = int(((n - 1) * n) // 2)
+    past_seed = pos - len(seed)
+    block_size = (isqrt(8 * (past_seed + 1)) + 1) // 2
+    block_start = block_size * (block_size - 1) // 2
+    into_block = past_seed - block_start
+    source = 2 * (block_size - 1) - into_block
 
-    prev = n - 1 + (n - (pos - len(seed) - prev) - 1)
-
-    return root(prev)
+    return letter_at(source)
 
 def password(pos):
-    return "".join(root(pos + i) for i in range(password_length))
+    return "".join(letter_at(pos + i) for i in range(password_length))
 
 print("Part 1:", password(password_start))
 print("Part 2:", password(password_start + 100000000000000))
