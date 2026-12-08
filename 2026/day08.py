@@ -1,19 +1,24 @@
 from sys import stdin
+import sys
+from math import ceil
 
-seed = next(stdin).strip().split()[-1]
-password_start = int(next(stdin).split()[-1])
-password_length = int(next(stdin).split()[-1])
+nxt = lambda: next(stdin).strip().split()[-1]
+seed, password_start, password_length = nxt(), int(nxt()) - 1, int(nxt())
 
-print(seed, password_start, password_length)
+def root(pos):
+    if pos < len(seed):
+        return seed[pos]
 
-s = seed
-n = 1
-print(s)
-while len(s) < password_start + password_length:
-    i = n-1
-    sub = s[i:i+n]
-    print(n, i, i+n, sub)
-    s += "".join(reversed(sub))
-    n += 1
+    nn = pos - len(seed) + 1
+    n = ceil(((8 * nn + 1) ** 0.5 - 1) / 2)
+    prev = int(((n - 1) * n) // 2)
 
-print("Part 1:", s[password_start-1:password_start+password_length-1])
+    prev = n - 1 + (n - (pos - len(seed) - prev) - 1)
+
+    return root(prev)
+
+def password(pos):
+    return "".join(root(pos + i) for i in range(password_length))
+
+print("Part 1:", password(password_start))
+print("Part 2:", password(password_start + 100000000000000))
