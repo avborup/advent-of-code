@@ -1,3 +1,4 @@
+from collections import deque
 from sys import stdin
 
 grid = {
@@ -5,60 +6,118 @@ grid = {
     for r, line in enumerate(stdin)
     for c, ch in enumerate(line.strip())
 }
-R, C = max(r for r, _ in grid) + 1, max(c for _, c in grid) + 1
-
-dirs = [(0, 1), (1, 0), (0, -1), (-1, 0)]
-RIGHT, BELOW, LEFT, ABOVE = dirs
-
-def try_place(r, c):
-    options = grid[(r, c)]
-    determined = []
-    for dr, dc in dirs:
-        nr, nc = r+dr, c+dc
-
-        if nr < 0 or nr >= R or nc < 0 or nc >= C:
-            determined.append(((dr, dc), "#"))
-        elif len(grid[(nr, nc)]) == 1:
-            determined.append(((dr, dc), next(iter(grid[(nr, nc)]))))
-
-    if len(determined) < 2:
-        return False
-
-    before = len(options)
-    for dir, ch in determined:
-        if dir == LEFT and ch not in "LF-": options -= set("J7-")
-        if dir == RIGHT and ch not in "J7-": options -= set("LF-")
-        if dir == ABOVE and ch not in "7F|": options -= set("J|L")
-        if dir == BELOW and ch not in "J|L": options -= set("7F|")
-
-        if dir == LEFT and ch in "FL-": options -= set("FL|")
-        if dir == RIGHT and ch in "J7-": options -= set("J7|")
-        if dir == ABOVE and ch in "7F|": options -= set("7F-")
-        if dir == BELOW and ch in "J|L": options -= set("JL-")
-
-    return len(options) != before
+RIGHT, BELOW, LEFT, ABOVE = dirs = [(0, 1), (1, 0), (0, -1), (-1, 0)]
+links = { "|": (ABOVE, BELOW), "-": (LEFT, RIGHT), "F": (BELOW, RIGHT),
+          "7": (BELOW, LEFT), "L": (ABOVE, RIGHT), "J": (ABOVE, LEFT), "#": () }
+costs = {"|": 2, "-": 3, "F": 5, "7": 7, "L": 11, "J": 13}
 
 
-# opt to make, add queue and put adj into it on modifications
-modified = True
-while modified:
-    modified = False
-    for r in range(R):
-        for c in range(C):
-            if len(grid[(r, c)]) > 1:
-                if try_place(r, c):
-                    modified = True
+def neighbors(pos, offsets=dirs):
+    return [(pos[0] + dr, pos[1] + dc) for dr, dc in offsets]
 
-part1 = 0
-bases = {"|": 2, "-": 3, "F": 5, "7": 7, "L": 11, "J": 13}
-for r in range(R):
-    for c in range(C):
-        opts = grid[(r, c)]
-        if len(opts) == 1:
-            ch = next(iter(opts))
-            if ch in bases:
-                part1 += bases[ch] * (1 + r + 1000 * c)
 
-print(grid)
+def find_incompatible(grid, pos):
+    removed = set()
 
-print("Part 1:", part1)
+    for adj in neighbors(pos):
+        adj_opts = grid[adj] if adj in grid else {"#"}
+
+        if len(adj_opts) != 1: continue
+
+        adj_shape, = adj_opts
+        points_here = pos in neighbors(adj, links[adj_shape])
+
+        for shape in grid[pos]:
+            points_back = adj in neighbors(pos, links[shape])
+            if points_here != points_back:
+                removed.add(shape)
+
+    return removed
+
+
+def resolve_wires(grid):
+    queue = deque(pos for pos, opts in grid.items() if len(opts) > 1)
+
+    while queue:
+        pos = queue.popleft()
+        removed = find_incompatible(grid, pos)
+        if not removed:
+            continue
+
+        grid[pos] -= removed
+
+        for adj in neighbors(pos):
+            if adj not in grid or len(grid[adj]) <= 1:
+                continue
+            if adj not in queue:
+                queue.append(adj)
+
+
+def follow_path(grid, prev, cur):
+    length = 1
+
+    while cur in grid and len(grid[cur]) == 1:
+        shape = next(iter(grid[cur]))
+        linked = neighbors(cur, links[shape])
+
+        if prev not in linked:
+            return cur, 0
+
+        a, b = linked
+        nxt = b if a == prev else a
+
+        prev, cur = cur, nxt
+        length += 1
+
+    return cur, length
+
+
+def prune_short_loops(grid):
+    wire_count = sum(opts != {"#"} for opts in grid.values())
+    removals = []
+
+    for start, opts in grid.items():
+        if len(opts) <= 1:
+            continue
+
+        removed = set()
+        adjacent = neighbors(start)
+
+        for adj in adjacent:
+            end, length = follow_path(grid, start, adj)
+            if length <= 1: continue
+            if end not in adjacent: continue
+
+            loop_size = length + 1
+            if loop_size >= wire_count: continue
+
+            for shape in opts:
+                linked = neighbors(start, links[shape])
+                if end in linked:
+                    removed.add(shape)
+
+        if removed:
+            removals.append((start, removed))
+
+    for pos, removed in removals:
+        grid[pos] -= removed
+
+    return bool(removals)
+
+
+def print_time(grid):
+    total = 0
+    for (r, c), opts in grid.items():
+        if len(opts) != 1 or opts == {"#"}: continue
+        shape = next(iter(opts))
+        total += costs[shape] * (1 + r + 1000 * c)
+    return total
+
+
+resolve_wires(grid)
+print("Part 1:", print_time(grid))
+
+while prune_short_loops(grid):
+    resolve_wires(grid)
+
+print("Part 2:", print_time(grid))
