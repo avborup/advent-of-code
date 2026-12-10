@@ -1,5 +1,6 @@
 from collections import deque
 from sys import stdin
+from heapq import heappush, heappop
 
 
 def mk_grid(s):
@@ -11,7 +12,7 @@ def mk_grid(s):
 
 grids = [mk_grid(s) for s in stdin.read().strip().split("\n\n")]
 
-RIGHT, BELOW, LEFT, ABOVE = dirs = [(0, 1), (1, 0), (0, -1), (-1, 0)]
+dirs = [(0, 1), (1, 0), (0, -1), (-1, 0)]
 
 def neighbors(robots, grid):
     for dr, dc in dirs:
@@ -20,30 +21,48 @@ def neighbors(robots, grid):
             for r, c in robots
         )
 
-def bfs(start):
-    queue = deque([(start, 0)])
-    visited = {start}
+def shelter_dists(grid):
+    dist = {pos: 0 for pos, ch in grid.items() if ch == "S"}
+    queue = deque(dist)
 
     while queue:
-        robots, dist = queue.popleft()
+        r, c = queue.popleft()
+        for dr, dc in dirs:
+            adj = (r + dr, c + dc)
+            if grid.get(adj, "#") != "#" and adj not in dist:
+                dist[adj] = dist[(r, c)] + 1
+                queue.append(adj)
+
+    return dist
+
+def a_star(start, grid):
+    h = shelter_dists(grid)
+
+    def weight(robots):
+        return max(h[pos] for pos in robots)
+
+    pq = [(weight(start), 0, start)]
+    best = {start: 0}
+
+    while pq:
+        _, dist, robots = heappop(pq)
+
+        if dist > best[robots]: continue
 
         if all(grid[pos] == "S" for pos in robots):
-            print(robots, dist)
             return dist
 
         for adj in neighbors(robots, grid):
-            if adj not in visited and len(set(adj)) == len(adj):
-                visited.add(adj)
-                queue.append((adj, dist + 1))
+            if best.get(adj, float("inf")) > dist + 1:
+                best[adj] = dist + 1
+                heappush(pq, (dist + 1 + weight(adj), dist + 1, adj))
 
-part1 = 1
-part2 = 1
-
+part1, part2 = 1, 1
 for grid in grids:
     robots = tuple(pos for pos, ch in grid.items() if ch == "@")
 
-    part1 *= sum(bfs((pos,)) for pos in robots)
-    part2 *= bfs(robots)
+    part1 *= sum(a_star((pos,), grid) for pos in robots)
+    part2 *= a_star(robots, grid)
 
 print("Part 1:", part1)
 print("Part 2:", part2)
