@@ -34,50 +34,22 @@ sides = {L: (H // 2, 0), R: (H // 2, W - 1), U: (0, W // 2), D: (H - 1, W // 2)}
 opp = {U: D, D: U, L: R, R: L}
 outside = {b: add(sides[b], b) for b in dirs}
 
-INF = float("inf")
-
-
-def bfs_mundane(start, goal, room):
-    queue = deque([(start, 0)])
-    visited = {start}
-    while queue:
-        pos, cost = queue.popleft()
-        if pos == goal:
-            return cost
-        for dr, dc in dirs:
-            new_pos = (pos[0] + dr, pos[1] + dc)
-            if new_pos in mundane[room] and mundane[room][new_pos] != "#" and new_pos not in visited:
-                visited.add(new_pos)
-                queue.append((new_pos, cost + 1))
-    return float("inf")
-
-mundane_costs = {}
-for room in mundane:
-    for start, end in combinations(sides, 2):
-        if (cost := bfs_mundane(sides[start], sides[end], room)) < float("inf"):
-            mundane_costs[(room, start, end)] = cost
-            mundane_costs[(room, end, start)] = cost
-
-
 @cache
 def crossing_costs(level, room, ent):
     if level == 9:
-        return {
-            ext: mundane_costs[(room, ent, ext)]
-            for ext in dirs
-            if (room, ent, ext) in mundane_costs
-        }
+        grid = mundane[room]
+        cross = lambda kind, cell_ent: {d: 0 for d in dirs} if kind == "." else {}
+    else:
+        grid = recursive[room]
+        cross = lambda kind, cell_ent: crossing_costs(level + 1, kind, cell_ent)
 
     def neighbours(state):
         pos, cell_ent = state
-        if pos not in recursive[room]:
+        if pos not in grid:
             return
-        for cell_ext in dirs:
-            if cell_ext == cell_ent: continue
-            rec_kind = recursive[room][pos]
-            w = crossing_costs(level + 1, rec_kind, cell_ent).get(cell_ext)
-            if w is None: continue
-            yield (add(pos, cell_ext), opp[cell_ext]), w + 1
+        for cell_ext, w in cross(grid[pos], cell_ent).items():
+            if cell_ext != cell_ent:
+                yield (add(pos, cell_ext), opp[cell_ext]), w + 1
 
     dist = dijkstra((sides[ent], ent), neighbours)
 
@@ -95,7 +67,7 @@ def dijkstra(start, neighbours):
         if d > dist[state]:
             continue
         for nxt, w in neighbours(state):
-            if d + w < dist.get(nxt, INF):
+            if d + w < dist.get(nxt, float("inf")):
                 dist[nxt] = d + w
                 heappush(pq, (d + w, nxt))
     return dist
